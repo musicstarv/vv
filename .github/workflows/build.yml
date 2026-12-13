@@ -1,0 +1,35 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack project
+        run: unzip -q villager-barter.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Build
+        working-directory: villager-barter
+        run: gradle build
+
+      - name: Check jar contents
+        run: unzip -l villager-barter/build/libs/villager-barter-1.0.0.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: villager-barter
+          path: villager-barter/build/libs/villager-barter-1.0.0.jar
