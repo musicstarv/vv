@@ -1,0 +1,47 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find and unpack project
+        run: |
+          echo "=== Files in repo ==="
+          find . -path ./.git -prune -o -type f -print | head -50
+          ZIP=$(find . -path ./.git -prune -o -iname '*.zip' -print | head -n1)
+          if [ -z "$ZIP" ]; then
+            echo "ZIP NOT FOUND - upload villager-barter.zip to the repo"
+            exit 1
+          fi
+          echo "Using $ZIP"
+          mkdir -p /tmp/proj
+          unzip -q "$ZIP" -d /tmp/proj
+          DIR=$(dirname "$(find /tmp/proj -name build.gradle | head -n1)")
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Build
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle build
+
+      - name: Check jar contents
+        run: unzip -l "${{ env.PROJECT_DIR }}/build/libs/villager-barter-1.0.0.jar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: villager-barter
+          path: ${{ env.PROJECT_DIR }}/build/libs/villager-barter-1.0.0.jar
